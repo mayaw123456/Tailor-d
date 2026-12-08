@@ -1,0 +1,307 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidHttpUrl(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen && val.matches('^https?://.+');
+    }
+
+    function isValidNumberRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidStringList(arr, maxItems, maxItemLen) {
+      return arr is list && arr.size() <= maxItems && (
+        arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= maxItemLen)
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'preferredFit', 'athleteProfile', 'savedItemIds', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'preferredFit', 'athleteProfile', 'sportOrActivity',
+          'waistIn', 'hipIn', 'thighIn', 'inseamIn', 'bustIn', 'heightIn',
+          'shoulderFit', 'buildTags', 'savedItemIds', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.preferredFit in ['snug', 'true-to-size', 'relaxed', 'compression']
+        && data.athleteProfile is bool
+        && isValidStringList(data.savedItemIds, 50, 80)
+        && (!('sportOrActivity' in data) || isValidString(data.sportOrActivity, 0, 60))
+        && (!('waistIn' in data) || isValidNumberRange(data.waistIn, 18, 65))
+        && (!('hipIn' in data) || isValidNumberRange(data.hipIn, 24, 75))
+        && (!('thighIn' in data) || isValidNumberRange(data.thighIn, 12, 45))
+        && (!('inseamIn' in data) || isValidNumberRange(data.inseamIn, 20, 40))
+        && (!('bustIn' in data) || isValidNumberRange(data.bustIn, 24, 65))
+        && (!('heightIn' in data) || isValidNumberRange(data.heightIn, 48, 84))
+        && (!('shoulderFit' in data) || data.shoulderFit in ['narrow', 'standard', 'broad'])
+        && (!('buildTags' in data) || isValidStringList(data.buildTags, 8, 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWardrobeItem(data, userId, itemId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'brand', 'styleName', 'category',
+          'washOrColor', 'riseOrCut', 'size', 'fitFeel',
+          'sharedAnonymously', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'brand', 'styleName', 'category',
+          'washOrColor', 'riseOrCut', 'size', 'fitFeel',
+          'stretchLevel', 'catalogItemId', 'anonymousNote',
+          'sharedAnonymously', 'createdAt', 'updatedAt'
+        ])
+        && data.id == itemId
+        && data.ownerUid == userId
+        && data.ownerUid == request.auth.uid
+        && isValidString(data.brand, 1, 60)
+        && isValidString(data.styleName, 1, 100)
+        && data.category in ['jeans', 'activewear', 'tops', 'dresses', 'trousers', 'outerwear']
+        && isValidString(data.washOrColor, 1, 60)
+        && isValidString(data.riseOrCut, 1, 60)
+        && isValidString(data.size, 1, 20)
+        && data.fitFeel in ['runs-small', 'true-to-size', 'runs-large', 'athletic-roomy']
+        && (!('stretchLevel' in data) || data.stretchLevel in ['rigid', 'low-stretch', 'medium-stretch', 'high-compression'])
+        && (!('catalogItemId' in data) || isValidString(data.catalogItemId, 1, 80))
+        && (!('anonymousNote' in data) || isValidString(data.anonymousNote, 0, 240))
+        && data.sharedAnonymously is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunitySignal(data, signalId) {
+      return data.keys().hasAll([
+          'id', 'contributorUid', 'visibility', 'brand', 'styleName',
+          'category', 'riseOrCut', 'washOrColor', 'size', 'fitFeel',
+          'pairedKeys', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'contributorUid', 'visibility', 'brand', 'styleName',
+          'category', 'riseOrCut', 'washOrColor', 'size', 'fitFeel',
+          'pairedKeys', 'buildContext', 'createdAt'
+        ])
+        && data.id == signalId
+        && data.contributorUid == request.auth.uid
+        && data.visibility == 'anonymous-community'
+        && isValidString(data.brand, 1, 60)
+        && isValidString(data.styleName, 1, 100)
+        && data.category in ['jeans', 'activewear', 'tops', 'dresses', 'trousers', 'outerwear']
+        && isValidString(data.riseOrCut, 1, 60)
+        && isValidString(data.washOrColor, 1, 60)
+        && isValidString(data.size, 1, 20)
+        && data.fitFeel in ['runs-small', 'true-to-size', 'runs-large', 'athletic-roomy']
+        && data.pairedKeys is list
+        && data.pairedKeys.size() >= 1
+        && data.pairedKeys.size() <= 15
+        && data.pairedKeys[0] is string
+        && data.pairedKeys[0].size() >= 1
+        && data.pairedKeys[0].size() <= 120
+        && (!('buildContext' in data) || isValidString(data.buildContext, 0, 60))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityNote(data, noteId) {
+      return data.keys().hasAll([
+          'id', 'contributorUid', 'visibility', 'itemId', 'brand',
+          'styleName', 'sizeWorn', 'fitTag', 'noteText', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'contributorUid', 'visibility', 'itemId', 'brand',
+          'styleName', 'sizeWorn', 'fitTag', 'noteText', 'buildTag', 'createdAt'
+        ])
+        && data.id == noteId
+        && data.contributorUid == request.auth.uid
+        && data.visibility == 'anonymous-community'
+        && isValidString(data.itemId, 1, 80)
+        && isValidString(data.brand, 1, 60)
+        && isValidString(data.styleName, 1, 100)
+        && isValidString(data.sizeWorn, 1, 20)
+        && data.fitTag in [
+          'runs-small', 'true-to-size', 'runs-large',
+          'no-waist-gap', 'athletic-friendly', 'long-inseam', 'short-inseam'
+        ]
+        && isValidString(data.noteText, 4, 240)
+        && (!('buildTag' in data) || isValidString(data.buildTag, 0, 50))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCatalogItem(data, itemId) {
+      return data.keys().hasAll([
+          'id', 'contributorUid', 'visibility', 'source',
+          'brand', 'brandDomain', 'brandAccentColor', 'styleName', 'category',
+          'washOrColor', 'colorHex', 'secondaryHex', 'riseOrCut', 'stretchLevel',
+          'availableSizes', 'sizeSystem', 'sizeSpecs', 'priceUsd', 'retailerUrl',
+          'athleticTags', 'fabricSummary', 'description', 'silhouetteType',
+          'sizingOffset', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'contributorUid', 'visibility', 'source',
+          'brand', 'brandDomain', 'brandAccentColor', 'styleName', 'category',
+          'washOrColor', 'colorHex', 'secondaryHex', 'riseOrCut', 'stretchLevel',
+          'availableSizes', 'sizeSystem', 'sizeSpecs', 'priceUsd', 'retailerUrl',
+          'athleticTags', 'fabricSummary', 'description', 'silhouetteType',
+          'remoteImageUrl', 'imageFitMode', 'sizingOffset', 'createdAt'
+        ])
+        && data.id == itemId
+        && data.contributorUid == request.auth.uid
+        && data.visibility == 'public-catalog'
+        && data.source in ['curated', 'live-feed', 'url-import', 'community-log']
+        && isValidString(data.brand, 1, 60)
+        && isValidString(data.brandDomain, 1, 120)
+        && isValidString(data.brandAccentColor, 4, 20)
+        && isValidString(data.styleName, 1, 120)
+        && data.category in ['jeans', 'activewear', 'tops', 'dresses', 'trousers', 'outerwear']
+        && isValidString(data.washOrColor, 1, 60)
+        && isValidString(data.colorHex, 4, 20)
+        && isValidString(data.secondaryHex, 4, 20)
+        && isValidString(data.riseOrCut, 1, 80)
+        && data.stretchLevel in ['rigid', 'low-stretch', 'medium-stretch', 'high-compression']
+        && data.availableSizes is list
+        && data.availableSizes.size() >= 1
+        && data.availableSizes.size() <= 16
+        && data.availableSizes[0] is string
+        && data.availableSizes[0].size() >= 1
+        && data.availableSizes[0].size() <= 20
+        && data.sizeSystem in ['denim', 'alpha', 'numeric-us', 'lulu']
+        && data.sizeSpecs is list
+        && data.sizeSpecs.size() <= 16
+        && (data.sizeSpecs.size() == 0 || data.sizeSpecs[0] is map)
+        && isValidNumberRange(data.priceUsd, 0, 5000)
+        && isValidHttpUrl(data.retailerUrl, 8, 500)
+        && isValidStringList(data.athleticTags, 10, 40)
+        && isValidString(data.fabricSummary, 1, 240)
+        && isValidString(data.description, 1, 500)
+        && data.silhouetteType in [
+          'jeans-low', 'jeans-straight', 'jeans-flare', 'leggings',
+          'shorts', 'tank-bra', 'baby-tee', 'dress-midi', 'trouser', 'jacket'
+        ]
+        && (!('remoteImageUrl' in data) || isValidHttpUrl(data.remoteImageUrl, 8, 800))
+        && (!('imageFitMode' in data) || data.imageFitMode in ['cover', 'contain'])
+        && isValidNumberRange(data.sizingOffset, -3, 3)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'preferredFit', 'athleteProfile', 'sportOrActivity',
+          'waistIn', 'hipIn', 'thighIn', 'inseamIn', 'bustIn', 'heightIn',
+          'shoulderFit', 'buildTags', 'savedItemIds', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+
+      match /wardrobe/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerUid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidWardrobeItem(incoming(), userId, itemId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidWardrobeItem(incoming(), userId, itemId)
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'brand', 'styleName', 'category', 'washOrColor', 'riseOrCut',
+            'size', 'fitFeel', 'stretchLevel', 'catalogItemId',
+            'anonymousNote', 'sharedAnonymously', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(itemId) && isOwner(userId);
+      }
+    }
+
+    match /communitySignals/{signalId} {
+      allow get: if isSignedIn() && isValidId(signalId) && existing().visibility == 'anonymous-community';
+      allow list: if isSignedIn() && existing().visibility == 'anonymous-community';
+      allow create: if isVerifiedUser()
+        && isValidId(signalId)
+        && isValidCommunitySignal(incoming(), signalId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(signalId) && existing().contributorUid == request.auth.uid;
+    }
+
+    match /communityNotes/{noteId} {
+      allow get: if isSignedIn() && isValidId(noteId) && existing().visibility == 'anonymous-community';
+      allow list: if isSignedIn() && existing().visibility == 'anonymous-community';
+      allow create: if isVerifiedUser()
+        && isValidId(noteId)
+        && isValidCommunityNote(incoming(), noteId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(noteId) && existing().contributorUid == request.auth.uid;
+    }
+
+    match /catalogItems/{itemId} {
+      allow get: if isValidId(itemId) && existing().visibility == 'public-catalog';
+      allow list: if existing().visibility == 'public-catalog';
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidCatalogItem(incoming(), itemId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(itemId) && existing().contributorUid == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,527 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user fit profile, optional body measurements, athletic context, and saved items.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Authenticated user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "preferredFit": {
+          "type": "string",
+          "description": "User default fit preference.",
+          "enum": ["snug", "true-to-size", "relaxed", "compression"]
+        },
+        "athleteProfile": {
+          "type": "boolean",
+          "description": "Whether the user trains or shops for athletic proportions."
+        },
+        "sportOrActivity": {
+          "type": "string",
+          "description": "Optional sport or training discipline.",
+          "maxLength": 60
+        },
+        "waistIn": {
+          "type": "number",
+          "description": "Optional waist measurement in inches."
+        },
+        "hipIn": {
+          "type": "number",
+          "description": "Optional hip measurement in inches."
+        },
+        "thighIn": {
+          "type": "number",
+          "description": "Optional upper thigh measurement in inches."
+        },
+        "inseamIn": {
+          "type": "number",
+          "description": "Optional inseam measurement in inches."
+        },
+        "bustIn": {
+          "type": "number",
+          "description": "Optional bust/chest measurement in inches."
+        },
+        "heightIn": {
+          "type": "number",
+          "description": "Optional height in inches."
+        },
+        "shoulderFit": {
+          "type": "string",
+          "description": "Optional shoulder proportion preference.",
+          "enum": ["narrow", "standard", "broad"]
+        },
+        "buildTags": {
+          "type": "array",
+          "description": "Optional athletic or fit proportion tags (max 8)."
+        },
+        "savedItemIds": {
+          "type": "array",
+          "description": "Saved catalog item identifiers (max 50)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "preferredFit",
+        "athleteProfile",
+        "savedItemIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WardrobeItem": {
+      "title": "WardrobeItem",
+      "description": "A garment the user already owns that fits well, used as baseline for cross-brand fit predictions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "styleName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["jeans", "activewear", "tops", "dresses", "trousers", "outerwear"]
+        },
+        "washOrColor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "riseOrCut": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "size": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "fitFeel": {
+          "type": "string",
+          "enum": ["runs-small", "true-to-size", "runs-large", "athletic-roomy"]
+        },
+        "stretchLevel": {
+          "type": "string",
+          "enum": ["rigid", "low-stretch", "medium-stretch", "high-compression"]
+        },
+        "catalogItemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "anonymousNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "sharedAnonymously": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "brand",
+        "styleName",
+        "category",
+        "washOrColor",
+        "riseOrCut",
+        "size",
+        "fitFeel",
+        "sharedAnonymously",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunitySignal": {
+      "title": "CommunitySignal",
+      "description": "Anonymous garment-size signal contributed to the shared community fit graph (never displays usernames or numbers).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contributorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["anonymous-community"]
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "styleName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["jeans", "activewear", "tops", "dresses", "trousers", "outerwear"]
+        },
+        "riseOrCut": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "washOrColor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "size": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "fitFeel": {
+          "type": "string",
+          "enum": ["runs-small", "true-to-size", "runs-large", "athletic-roomy"]
+        },
+        "pairedKeys": {
+          "type": "array",
+          "description": "Normalized anonymous co-owned garment tokens (max 15)."
+        },
+        "buildContext": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "contributorUid",
+        "visibility",
+        "brand",
+        "styleName",
+        "category",
+        "riseOrCut",
+        "washOrColor",
+        "size",
+        "fitFeel",
+        "pairedKeys",
+        "createdAt"
+      ]
+    },
+    "CommunityNote": {
+      "title": "CommunityNote",
+      "description": "Anonymous one-off fit note attached to a garment to guide sizing decisions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contributorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["anonymous-community"]
+        },
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "styleName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "sizeWorn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "fitTag": {
+          "type": "string",
+          "enum": [
+            "runs-small",
+            "true-to-size",
+            "runs-large",
+            "no-waist-gap",
+            "athletic-friendly",
+            "long-inseam",
+            "short-inseam"
+          ]
+        },
+        "noteText": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "buildTag": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "contributorUid",
+        "visibility",
+        "itemId",
+        "brand",
+        "styleName",
+        "sizeWorn",
+        "fitTag",
+        "noteText",
+        "createdAt"
+      ]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Shared clothing catalog item expanded dynamically from live store feeds, URL imports, or community closet logs.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contributorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public-catalog"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["curated", "live-feed", "url-import", "community-log"]
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "brandDomain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "brandAccentColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "styleName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["jeans", "activewear", "tops", "dresses", "trousers", "outerwear"]
+        },
+        "washOrColor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "colorHex": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "secondaryHex": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "riseOrCut": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "stretchLevel": {
+          "type": "string",
+          "enum": ["rigid", "low-stretch", "medium-stretch", "high-compression"]
+        },
+        "availableSizes": {
+          "type": "array",
+          "description": "Available sizes for the garment (1 to 16 entries)."
+        },
+        "sizeSystem": {
+          "type": "string",
+          "enum": ["denim", "alpha", "numeric-us", "lulu"]
+        },
+        "sizeSpecs": {
+          "type": "array",
+          "description": "Optional garment measurement specs (up to 16 entries)."
+        },
+        "priceUsd": {
+          "type": "number"
+        },
+        "retailerUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500
+        },
+        "athleticTags": {
+          "type": "array",
+          "description": "Fit & athletic build highlight tags (max 10)."
+        },
+        "fabricSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "silhouetteType": {
+          "type": "string",
+          "enum": [
+            "jeans-low",
+            "jeans-straight",
+            "jeans-flare",
+            "leggings",
+            "shorts",
+            "tank-bra",
+            "baby-tee",
+            "dress-midi",
+            "trouser",
+            "jacket"
+          ]
+        },
+        "remoteImageUrl": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "imageFitMode": {
+          "type": "string",
+          "enum": ["cover", "contain"]
+        },
+        "sizingOffset": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "contributorUid",
+        "visibility",
+        "source",
+        "brand",
+        "brandDomain",
+        "brandAccentColor",
+        "styleName",
+        "category",
+        "washOrColor",
+        "colorHex",
+        "secondaryHex",
+        "riseOrCut",
+        "stretchLevel",
+        "availableSizes",
+        "sizeSystem",
+        "sizeSpecs",
+        "priceUsd",
+        "retailerUrl",
+        "athleticTags",
+        "fabricSummary",
+        "description",
+        "silhouetteType",
+        "sizingOffset",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, optional measurements, and saved garment IDs."
+    },
+    "/users/{userId}/wardrobe/{itemId}": {
+      "schema": { "$ref": "#/entities/WardrobeItem" },
+      "description": "Private garments owned by the user that fit well."
+    },
+    "/communitySignals/{signalId}": {
+      "schema": { "$ref": "#/entities/CommunitySignal" },
+      "description": "Anonymous community garment-size co-occurrence signals."
+    },
+    "/communityNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/CommunityNote" },
+      "description": "Anonymous one-off fit notes shared by community members."
+    },
+    "/catalogItems/{itemId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "Shared live clothing catalog expanded by live store feeds, URL imports, and community closet logs."
+    }
+  }
+}
